@@ -16,14 +16,14 @@
 const MERCH_ITEMS = [
   {
     name: "Venture 216 Hoodie",
-    product: "Comfort Colors Hooded Sweatshirt",
+    product: "Comfort Colors Hooded Sweatshirt (VPG logo on left sleeve)",
     color: "Grey",
     imageUrl: "/images/merch/venture-216-hoodie-grey.jpg",
     shareUrl: "https://www.customink.com/designs/VPG%20Venture%20216%20Hoodie/mnr0-00d4-chye/share",
   },
   {
     name: "Venture 216 Hoodie",
-    product: "Comfort Colors Hooded Sweatshirt",
+    product: "Comfort Colors Hooded Sweatshirt (VPG logo on left sleeve)",
     color: "White",
     imageUrl: "/images/merch/venture-216-hoodie-white.jpg",
     shareUrl: "https://www.customink.com/designs/VPG%20Venture%20216%20Hoodie/mnr0-00d4-chye/share",
