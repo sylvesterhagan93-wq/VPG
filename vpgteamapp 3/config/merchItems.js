@@ -33,14 +33,14 @@ const MERCH_ITEMS = [
     product: "Nike Club Fleece Sleeve Swoosh Pullover Hoodie (VPG house logo on right sleeve)",
     color: "Dark Grey Heather",
     imageUrl: "/images/merch/vpg-nike-club-fleece-hoodie-grey.jpg",
-    shareUrl: "https://www.customink.com/designs/VPG%20Nike%20Club%20Fleece%20Hood/mnr0-00d4-fkj7/share",
+    shareUrl: "https://www.customink.com/designs/VPG%20Nike%20Hoodie%20Website/mnr0-00d4-fm96/share",
   },
   {
     name: "VPG Nike Club Fleece Hoodie",
     product: "Nike Club Fleece Sleeve Swoosh Pullover Hoodie (VPG house logo on right sleeve)",
     color: "White",
     imageUrl: "/images/merch/vpg-nike-club-fleece-hoodie-white.jpg",
-    shareUrl: "https://www.customink.com/designs/VPG%20Nike%20Club%20Fleece%20Hood/mnr0-00d4-fkj7/share",
+    shareUrl: "https://www.customink.com/designs/VPG%20Nike%20Hoodie%20Website/mnr0-00d4-fm96/share",
   },
   {
     name: "VPG Nike Dri-FIT Hoodie",
