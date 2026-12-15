@@ -1,0 +1,9 @@
+{
+  "name": "venture-dispo-comps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Comps proxy for venturedispo.com (keeps the Bricked API key server-side)",
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js" }
+}
