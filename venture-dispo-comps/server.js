@@ -59,6 +59,23 @@ function send(res, code, obj, origin) {
   res.writeHead(code, h); res.end(JSON.stringify(obj));
 }
 
+// Real market sale only: MLS "Sold" first, else a public-record deed that is an arm's-length sale.
+const BAD_DEED = /quit|affidavit|sheriff|beneficiar|transfer on death|certificate|foreclos|tax deed|death|trustee|executor|fiduciary|deed in lieu|correction|gift|survivor/i;
+function realSale(c, cutoffMs) {
+  const m = c.mls || {};
+  const sold = [];
+  (m.historicListings || []).forEach(x => { if (/^(sold|closed)$/i.test(String(x.status || "")) && x.amount > 0) sold.push({ price: x.amount, date: x.listingDate, how: "MLS sold" }); });
+  if (!(m.historicListings || []).length && /^(sold|closed)$/i.test(String(m.status || "")) && m.amount > 0 && m.listingDate) sold.push({ price: m.amount, date: m.listingDate, how: "MLS sold" });
+  const mlsBest = sold.filter(x => x.date && Number(x.date) >= cutoffMs).sort((a, b) => b.date - a.date)[0];
+  const tx = ((c.ownership || {}).transactions || [])
+    .map(t => ({ price: t.saleAmount != null ? t.saleAmount : t.amount, date: t.saleDate, doc: t.documentType || t.transactionType || "" }))
+    .filter(t => t.price > 1000 && t.date && Number(t.date) >= cutoffMs && !BAD_DEED.test(t.doc))
+    .sort((a, b) => b.date - a.date)[0];
+  const txBest = tx ? { price: tx.price, date: tx.date, how: tx.doc || "public record" } : null;
+  if (mlsBest && txBest) return Number(txBest.date) > Number(mlsBest.date) + 30 * 864e5 ? txBest : mlsBest;
+  return mlsBest || txBest;
+}
+
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   const origin = req.headers.origin && ORIGINS.includes(req.headers.origin) ? req.headers.origin : "";
@@ -104,15 +121,15 @@ http.createServer(async (req, res) => {
       .filter(c => !c.compType || String(c.compType).toLowerCase() === "arv")
       .map(c => {
         const d = c.details || {}, a = c.address || {};
-        const price = d.lastSaleAmount || (c.mls && /sold|closed/i.test(String(c.mls.status || "")) ? c.mls.amount : null);
+        const sale = realSale(c, Date.now() - months * 30.44 * 864e5);
+        const price = sale ? sale.price : null;
         return {
           address: a.fullAddress || [a.streetNumber, a.streetName, a.streetSuffix].filter(Boolean).join(" "),
-          price: price || null, sqft: d.squareFeet || null, soldDate: iso(d.lastSaleDate),
+          price: price || null, sqft: d.squareFeet || null, soldDate: sale ? iso(sale.date) : "", saleType: sale ? sale.how : "",
           distance: miles(s.latitude, s.longitude, c.latitude, c.longitude),
           beds: d.bedrooms || null, baths: d.bathrooms || null,
           propertyType: compType(c, subjectLabel), status: "Sold", selected: !!c.selected,
           yearBuilt: d.yearBuilt || null,
-          src: { lastSaleAmount: d.lastSaleAmount || null, lastSaleDate: iso(d.lastSaleDate), mlsStatus: (c.mls && c.mls.status) || null, mlsAmount: (c.mls && c.mls.amount) || null, mlsHistory: ((c.mls && c.mls.historicListings) || []).slice(0, 4).map(h => [h.status, h.amount, iso(h.listingDate)]), transactions: ((c.ownership && c.ownership.transactions) || []).slice(0, 4).map(t => [iso(t.saleDate), t.saleAmount != null ? t.saleAmount : t.amount, t.documentType || t.transactionType || null]) },
           daysOnMarket: (c.mls && c.mls.daysOnMarket != null) ? c.mls.daysOnMarket : (d.daysOnMarket != null ? d.daysOnMarket : null)
         };
       })
