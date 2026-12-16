@@ -110,7 +110,9 @@ http.createServer(async (req, res) => {
           price: price || null, sqft: d.squareFeet || null, soldDate: iso(d.lastSaleDate),
           distance: miles(s.latitude, s.longitude, c.latitude, c.longitude),
           beds: d.bedrooms || null, baths: d.bathrooms || null,
-          propertyType: compType(c, subjectLabel), status: "Sold", selected: !!c.selected
+          propertyType: compType(c, subjectLabel), status: "Sold", selected: !!c.selected,
+          yearBuilt: d.yearBuilt || null,
+          daysOnMarket: (c.mls && c.mls.daysOnMarket != null) ? c.mls.daysOnMarket : (d.daysOnMarket != null ? d.daysOnMarket : null)
         };
       })
       .filter(c => c.price && c.sqft);
