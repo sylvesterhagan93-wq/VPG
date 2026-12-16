@@ -112,6 +112,7 @@ http.createServer(async (req, res) => {
           beds: d.bedrooms || null, baths: d.bathrooms || null,
           propertyType: compType(c, subjectLabel), status: "Sold", selected: !!c.selected,
           yearBuilt: d.yearBuilt || null,
+          src: { lastSaleAmount: d.lastSaleAmount || null, lastSaleDate: iso(d.lastSaleDate), mlsStatus: (c.mls && c.mls.status) || null, mlsAmount: (c.mls && c.mls.amount) || null, mlsHistory: ((c.mls && c.mls.historicListings) || []).slice(0, 4).map(h => [h.status, h.amount, iso(h.listingDate)]), transactions: ((c.ownership && c.ownership.transactions) || []).slice(0, 4).map(t => [iso(t.saleDate), t.saleAmount != null ? t.saleAmount : t.amount, t.documentType || t.transactionType || null]) },
           daysOnMarket: (c.mls && c.mls.daysOnMarket != null) ? c.mls.daysOnMarket : (d.daysOnMarket != null ? d.daysOnMarket : null)
         };
       })
