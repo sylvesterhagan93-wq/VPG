@@ -146,7 +146,7 @@ http.createServer(async (req, res) => {
     cache.set(ck, { t: Date.now(), body });
     // Also save under the subject's own public-record details, so pulling comps right after autofill is free.
     if (subj.sqft || subj.beds || subj.baths) {
-      const ck2 = [subject.toLowerCase().replace(/\s+/g, " "), parseInt(subj.sqft, 10), parseInt(subj.beds, 10), Math.round(parseFloat(subj.baths) * 2) / 2, landUse, months, radius].join("|");
+      const ck2 = ["", subject.toLowerCase().replace(/\s+/g, " "), parseInt(subj.sqft, 10), parseInt(subj.beds, 10), Math.round(parseFloat(subj.baths) * 2) / 2, landUse, months, radius].join("|");
       cache.set(ck2, { t: Date.now(), body });
     }
     console.log("comps", subject, comps.length);
