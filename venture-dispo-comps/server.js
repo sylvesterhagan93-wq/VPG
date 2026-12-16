@@ -94,7 +94,7 @@ http.createServer(async (req, res) => {
   const months = [3, 6, 12, 18, 24, 36].includes(Number(q.months)) ? Number(q.months) : 12;
   const radius = Math.min(Math.max(Number(q.radius) || 3, 0.5), 5);
 
-  const ck = [q.debug === "1" ? "debug" : "", subject.toLowerCase().replace(/\s+/g, " "), sqft, beds, baths, landUse, months, radius].join("|");
+  const ck = [String(q.repairs || "").trim().toLowerCase().slice(0, 400), subject.toLowerCase().replace(/\s+/g, " "), sqft, beds, baths, landUse, months, radius].join("|");
   const hit = cache.get(ck);
   if (hit && Date.now() - hit.t < CACHE_DAYS * 864e5) return send(res, 200, hit.body, origin);
 
@@ -111,6 +111,8 @@ http.createServer(async (req, res) => {
   if (beds > 0) p.set("bedrooms", String(beds));
   if (baths >= 0.5) p.set("bathrooms", String(baths));
   if (landUse) p.set("landUse", landUse);
+  const repText = String(q.repairs || "").trim().slice(0, 400);
+  if (repText) p.set("repairs", repText);
 
   try {
     const r = await fetch("https://api.bricked.ai/v1/property/create?" + p, { headers: { "x-api-key": KEY } });
@@ -131,6 +133,9 @@ http.createServer(async (req, res) => {
           propertyType: compType(c, subjectLabel), status: "Sold", selected: !!c.selected,
           yearBuilt: d.yearBuilt || null,
           garageType: d.garageType || null, garageSqft: d.garageSquareFeet || null,
+          crosses: (() => { const g = c.geo_context_relative_to_subject || {}; return ["highway", "river", "railroad"].filter(k => g["crosses_" + k]); })(),
+          renoScore: c.renovation_score != null ? c.renovation_score : null, renoConf: c.renovation_confidence != null ? c.renovation_confidence : null,
+          photo: (c.images || [])[0] || null,
           daysOnMarket: (c.mls && c.mls.daysOnMarket != null) ? c.mls.daysOnMarket : (d.daysOnMarket != null ? d.daysOnMarket : null)
         };
       })
@@ -140,12 +145,11 @@ http.createServer(async (req, res) => {
     const med = pps.length ? pps[Math.floor(pps.length / 2)] : 0;
     for (let i = comps.length - 1; i >= 0; i--) if (med && comps[i].price / comps[i].sqft > med * 4) { console.log("outlier dropped", comps[i].address, comps[i].price); comps.splice(i, 1); }
     const sd = s.details || {};
-    const subj = { sqft: sd.squareFeet || null, beds: sd.bedrooms || null, baths: sd.bathrooms || null, yearBuilt: sd.yearBuilt || null, garageType: sd.garageType || null, garageSqft: sd.garageSquareFeet || null };
-    const body = { comps, subject: subj, brickedArv: data.arv || null, shareLink: data.shareLink || null };
-    if (q.debug === "1") body.raw = { details: (({ condition_rating, condition_label, quality_rating, quality_label, rentEstimate, renovationScore }) => ({ condition_rating, condition_label, quality_rating, quality_label, rentEstimate, renovationScore }))(sd), repairs: data.repairs, totalRepairCost: data.totalRepairCost, images: (s.images || data.images || []).slice(0, 4), cmv: data.cmv, comps: (data.comps || []).slice(0, 4).map(c => ({ a: (c.address || {}).fullAddress, rel: c.geo_context_relative_to_subject, ren: [c.is_renovated, c.renovation_score, c.renovation_confidence], imgs: (c.images || []).slice(0, 1) })) };
+    const subj = { sqft: sd.squareFeet || null, beds: sd.bedrooms || null, baths: sd.bathrooms || null, yearBuilt: sd.yearBuilt || null, garageType: sd.garageType || null, garageSqft: sd.garageSquareFeet || null, rent: sd.rentEstimate || null, condition: sd.condition_label || null, conditionRating: sd.condition_rating || null, photo: (s.images || data.images || [])[0] || null, asIsValue: data.cmv ? Math.round(data.cmv) : null };
+    const body = { comps, subject: subj, repairs: repText ? (data.repairs || []).map(r => ({ item: r.repair, note: r.description, cost: r.cost })) : [], totalRepairCost: repText ? (data.totalRepairCost || null) : null, brickedArv: data.arv || null, shareLink: data.shareLink || null };
     cache.set(ck, { t: Date.now(), body });
     // Also save under the subject's own public-record details, so pulling comps right after autofill is free.
-    if (subj.sqft || subj.beds || subj.baths) {
+    if (!repText && (subj.sqft || subj.beds || subj.baths)) {
       const ck2 = ["", subject.toLowerCase().replace(/\s+/g, " "), parseInt(subj.sqft, 10), parseInt(subj.beds, 10), Math.round(parseFloat(subj.baths) * 2) / 2, landUse, months, radius].join("|");
       cache.set(ck2, { t: Date.now(), body });
     }
