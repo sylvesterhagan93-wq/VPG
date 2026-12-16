@@ -130,6 +130,7 @@ http.createServer(async (req, res) => {
           beds: d.bedrooms || null, baths: d.bathrooms || null,
           propertyType: compType(c, subjectLabel), status: "Sold", selected: !!c.selected,
           yearBuilt: d.yearBuilt || null,
+          garageType: d.garageType || null, garageSqft: d.garageSquareFeet || null,
           daysOnMarket: (c.mls && c.mls.daysOnMarket != null) ? c.mls.daysOnMarket : (d.daysOnMarket != null ? d.daysOnMarket : null)
         };
       })
