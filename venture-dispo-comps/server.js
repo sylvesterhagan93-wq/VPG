@@ -94,7 +94,7 @@ http.createServer(async (req, res) => {
   const months = [3, 6, 12, 18, 24, 36].includes(Number(q.months)) ? Number(q.months) : 12;
   const radius = Math.min(Math.max(Number(q.radius) || 3, 0.5), 5);
 
-  const ck = [subject.toLowerCase().replace(/\s+/g, " "), sqft, beds, baths, landUse, months, radius].join("|");
+  const ck = [q.debug === "1" ? "debug" : "", subject.toLowerCase().replace(/\s+/g, " "), sqft, beds, baths, landUse, months, radius].join("|");
   const hit = cache.get(ck);
   if (hit && Date.now() - hit.t < CACHE_DAYS * 864e5) return send(res, 200, hit.body, origin);
 
@@ -142,6 +142,7 @@ http.createServer(async (req, res) => {
     const sd = s.details || {};
     const subj = { sqft: sd.squareFeet || null, beds: sd.bedrooms || null, baths: sd.bathrooms || null, yearBuilt: sd.yearBuilt || null, garageType: sd.garageType || null, garageSqft: sd.garageSquareFeet || null };
     const body = { comps, subject: subj, brickedArv: data.arv || null, shareLink: data.shareLink || null };
+    if (q.debug === "1") body.raw = { details: (({ condition_rating, condition_label, quality_rating, quality_label, rentEstimate, renovationScore }) => ({ condition_rating, condition_label, quality_rating, quality_label, rentEstimate, renovationScore }))(sd), repairs: data.repairs, totalRepairCost: data.totalRepairCost, images: (s.images || data.images || []).slice(0, 4), cmv: data.cmv, comps: (data.comps || []).slice(0, 4).map(c => ({ a: (c.address || {}).fullAddress, rel: c.geo_context_relative_to_subject, ren: [c.is_renovated, c.renovation_score, c.renovation_confidence], imgs: (c.images || []).slice(0, 1) })) };
     cache.set(ck, { t: Date.now(), body });
     // Also save under the subject's own public-record details, so pulling comps right after autofill is free.
     if (subj.sqft || subj.beds || subj.baths) {
