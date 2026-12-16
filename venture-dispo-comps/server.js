@@ -139,8 +139,15 @@ http.createServer(async (req, res) => {
     const pps = comps.map(c => c.price / c.sqft).sort((a, b) => a - b);
     const med = pps.length ? pps[Math.floor(pps.length / 2)] : 0;
     for (let i = comps.length - 1; i >= 0; i--) if (med && comps[i].price / comps[i].sqft > med * 4) { console.log("outlier dropped", comps[i].address, comps[i].price); comps.splice(i, 1); }
-    const body = { comps, brickedArv: data.arv || null, shareLink: data.shareLink || null };
+    const sd = s.details || {};
+    const subj = { sqft: sd.squareFeet || null, beds: sd.bedrooms || null, baths: sd.bathrooms || null, yearBuilt: sd.yearBuilt || null, garageType: sd.garageType || null, garageSqft: sd.garageSquareFeet || null };
+    const body = { comps, subject: subj, brickedArv: data.arv || null, shareLink: data.shareLink || null };
     cache.set(ck, { t: Date.now(), body });
+    // Also save under the subject's own public-record details, so pulling comps right after autofill is free.
+    if (subj.sqft || subj.beds || subj.baths) {
+      const ck2 = [subject.toLowerCase().replace(/\s+/g, " "), parseInt(subj.sqft, 10), parseInt(subj.beds, 10), Math.round(parseFloat(subj.baths) * 2) / 2, landUse, months, radius].join("|");
+      cache.set(ck2, { t: Date.now(), body });
+    }
     console.log("comps", subject, comps.length);
     send(res, 200, body, origin);
   } catch (e) {
