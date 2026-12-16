@@ -117,7 +117,7 @@ http.createServer(async (req, res) => {
     const data = await r.json().catch(() => ({}));
     if (!r.ok) { console.log("bricked", r.status, data && data.error); return send(res, r.status === 400 || r.status === 404 ? 200 : 502, { comps: [], error: data.error || "comp lookup failed" }, origin); }
     const s = data.property || {};
-    const comps = (data.comps || [])
+    let comps = (data.comps || [])
       .filter(c => !c.compType || String(c.compType).toLowerCase() === "arv")
       .map(c => {
         const d = c.details || {}, a = c.address || {};
@@ -134,6 +134,10 @@ http.createServer(async (req, res) => {
         };
       })
       .filter(c => c.price && c.sqft);
+    // Drop obvious data errors: $/sq ft more than 4x the median of the set.
+    const pps = comps.map(c => c.price / c.sqft).sort((a, b) => a - b);
+    const med = pps.length ? pps[Math.floor(pps.length / 2)] : 0;
+    for (let i = comps.length - 1; i >= 0; i--) if (med && comps[i].price / comps[i].sqft > med * 4) { console.log("outlier dropped", comps[i].address, comps[i].price); comps.splice(i, 1); }
     const body = { comps, brickedArv: data.arv || null, shareLink: data.shareLink || null };
     cache.set(ck, { t: Date.now(), body });
     console.log("comps", subject, comps.length);
