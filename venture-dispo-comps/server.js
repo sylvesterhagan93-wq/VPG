@@ -81,6 +81,19 @@ http.createServer(async (req, res) => {
   const origin = req.headers.origin && ORIGINS.includes(req.headers.origin) ? req.headers.origin : "";
   if (req.method === "OPTIONS") { res.writeHead(204, origin ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "GET" } : {}); return res.end(); }
   if (u.pathname === "/healthz") return send(res, 200, { ok: true, keySet: !!KEY });
+  if (u.pathname === "/img") {
+    // Photo pass-through for the CMA PDF: Bricked images only, with CORS so the page can draw them.
+    let t; try { t = new URL(u.searchParams.get("u") || ""); } catch (e) { return send(res, 400, { error: "bad url" }, origin); }
+    if (t.protocol !== "https:" || t.hostname !== "images.bricked.ai") return send(res, 400, { error: "host not allowed" }, origin);
+    try {
+      const r = await fetch(t.href, { redirect: "follow" });
+      const ct = r.headers.get("content-type") || "";
+      if (!r.ok || !/^image\//.test(ct)) return send(res, 502, { error: "image unavailable" }, origin);
+      const buf = Buffer.from(await r.arrayBuffer());
+      const h = { "Content-Type": ct, "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": origin || "*" };
+      res.writeHead(200, h); return res.end(buf);
+    } catch (e) { return send(res, 502, { error: "image unavailable" }, origin); }
+  }
   if (u.pathname !== "/comps") return send(res, 404, { error: "not found" }, origin);
   if (!origin) return send(res, 403, { error: "origin not allowed" });
   if (!KEY) return send(res, 503, { error: "comps not configured" }, origin);
